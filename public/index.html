@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Folio · 연구 자료실</title>
+<link rel="icon" href="/mark.svg">
+<link rel="stylesheet" href="/style.css">
+<script defer src="/icons.js"></script>
+<script defer src="/app.js"></script>
+</head>
+<body>
+<div class="layout">
+  <div id="veil" data-act="menu"></div><aside id="side"></aside>
+  <div class="stage">
+    <header><div id="crumb"></div>
+      <label class="searchbox"><span id="sicon"></span><input autocomplete="off" id="search" aria-label="자료 검색" placeholder="제목, 저자, 태그 검색"><kbd>Ctrl K</kbd></label>
+      <div id="account"></div>
+    </header>
+    <main id="main"></main>
+  </div>
+</div>
+<dialog id="dialog"></dialog>
+<div id="notice" role="status" aria-live="polite" popover="manual"></div>
+</body>
+</html>

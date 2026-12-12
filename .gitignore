@@ -1,0 +1,26 @@
+# Local catalog, imported files and exported backups
+.folio-research/
+catalog.json
+catalog.json.*
+files/
+Folio-*.json
+folio-test-*/
+
+# Local settings and OAuth credentials
+.env
+.env.*
+!.env.example
+client_secret*.json
+credentials*.json
+token*.json
+*.pem
+*.key
+
+# Tooling and packaged copies
+node_modules/
+coverage/
+*.log
+*.tmp
+*.zip
+.DS_Store
+Thumbs.db

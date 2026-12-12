@@ -1,0 +1,35 @@
+import test from 'node:test';
+import {spawn} from 'node:child_process';
+import {randomUUID} from 'node:crypto';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {once} from 'node:events';
+import {fileURLToPath} from 'node:url';
+
+test('local server saves, validates, deduplicates bytes and checks revisions',async t=>{
+  const home=fs.mkdtempSync(path.join(process.env.FOLIO_TESTDIR||os.tmpdir(),'folio-test-'));
+  const port=34000+Math.floor(Math.random()*8000), origin='http://127.0.0.1:'+port;
+  const child=spawn(process.execPath,[fileURLToPath(new URL('../server.mjs',import.meta.url))],{env:{...process.env,FOLIO_HOME:home,FOLIO_PORT:String(port)},windowsHide:true});
+  t.after(()=>child.kill());
+  await Promise.race([once(child.stdout,'data'),once(child,'exit').then(()=>{throw Error('server failed')})]);
+  const post=(p,x)=>fetch(origin+'/api/'+p,{method:'POST',headers:{'X-Folio':'1',Origin:origin},body:typeof x==='string'?x:JSON.stringify(x||{})});
+  assert.equal((await fetch(origin+'/')).status,200);
+  assert.equal((await fetch(origin+'/api/state',{method:'POST'})).status,403);
+  const state=await (await post('state')).json();
+  const doc=await (await post('upload?ext=pdf','demo file')).json();
+  assert.match(doc.file,/^[0-9a-f]{64}\.pdf$/);
+  assert.equal((await (await post('upload?ext=pdf','demo file')).json()).file,doc.file);
+  assert.equal((await post('upload?ext=exe','not permitted')).status,400);
+  const id=randomUUID();
+  state.items=[{id,group:'ref',title:'서지',type:'논문',kind:'PDF',file:doc.file,filename:'한글.pdf'}];
+  const r=await post('save',state);assert.equal(r.status,200,await r.text());
+  assert.equal((await post('save',state)).status,400);
+  const u=await fetch(origin+'/local/'+id,{headers:{Range:'bytes=2-5'}});
+  assert.equal(u.status,206);assert.equal(await u.text(),'mo f');
+  const stored=JSON.parse(fs.readFileSync(path.join(home,'catalog.json'),'utf8'));assert.equal(stored.items[0].title,'서지');
+  stored.items[0].url='javascript:bad';assert.equal((await post('validate',stored)).status,400);
+  stored.items[0].url='';stored.items[0].file='../invalid';assert.equal((await post('validate',stored)).status,400);
+  assert.equal((await post('drive')).status,400);
+});
